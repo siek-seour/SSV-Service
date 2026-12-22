@@ -1949,6 +1949,7 @@
                 <h3>👥 បញ្ជីបុគ្គលិកលក់ & Commission ($/តោន)</h3>
                 <div style="display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap;">
                     <input type="text" id="new-staff-input" placeholder="ឈ្មោះបុគ្គលិកថ្មី..." style="flex: 2; min-width: 130px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit; font-size: 14px;">
+                    <input type="tel" id="new-staff-phone" placeholder="លេខទូរស័ព្ទ..." style="flex: 1; min-width: 120px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit; font-size: 14px;">
                     <input type="number" id="new-staff-rate" placeholder="$/តោន" value="0.50" min="0" step="0.05" title="ប្រាក់កម្រៃជើងសារក្នុង ១ តោន ($)" style="width: 82px; padding: 8px 8px; border: 1px solid var(--gold-accent); background: var(--gold-light); border-radius: 6px; font-weight: 700; text-align: right; font-size: 14px;">
                     <button class="btn btn-blue btn-sm" onclick="addStaffMember()">➕ បន្ថែម</button>
                 </div>
@@ -2691,9 +2692,20 @@
         return cfg;
     }
 
+    const DEFAULT_STAFF_PHONES = { "SIEK SEOUR": "016 888 443", "ឆន សុភារះ": "015 227 123", "Ouch Chandra": "016 477 866", "Thyda188_construction": "016 795 432", "វុន ភូវីត": "096 298 4644", "Davy": "081 498 797", "SK 26": "066 886 272", "Dana 289": "010 289 549", "SD 289": "086 369 159", "Dalin": "096 996 6788", "Bovichit": "078 754 444" };
+
+    function getStaffPhone(name) {
+        return (getSettings().staffPhones || {})[name] || DEFAULT_STAFF_PHONES[name] || '';
+    }
+
+    function withStaffPhone(name) {
+        const phone = getStaffPhone(name);
+        return phone ? `${name} (${phone})` : name;
+    }
+
     function getStaffList() {
         const cfg = getSettings();
-        return (Array.isArray(cfg.staffList) && cfg.staffList.length > 0) ? cfg.staffList : ["សៀក សឺ", "បុគ្គលិកលក់ ១", "បុគ្គលិកលក់ ២"];
+        return (Array.isArray(cfg.staffList) && cfg.staffList.length > 0) ? cfg.staffList.filter(n => n !== 'សៀក សឺ' && n !== 'សៀក សី') : Object.keys(DEFAULT_STAFF_PHONES);
     }
 
     function getStaffCommissionRate(name) {
@@ -2714,13 +2726,13 @@
 
     function renderStaffUI() {
         const staffList = getStaffList();
-        document.getElementById('staff-datalist').innerHTML = staffList.map(name => `<option value="${name}">`).join('');
+        document.getElementById('staff-datalist').innerHTML = staffList.map(name => `<option value="${name}" label="${getStaffPhone(name)}">`).join('');
         document.getElementById('staff-tag-list').innerHTML = staffList.map((name, idx) => {
             const rate = getStaffCommissionRate(name);
             const escapedName = name.replace(/'/g, "\\'");
             return `
                 <div class="staff-tag">
-                    <span>👤 ${name}</span>
+                    <span>👤 ${name}<br><small style="color:#64748b;">📞 ${getStaffPhone(name) || '-'} · ផ្នែកលក់</small></span>
                     <div style="display:flex; align-items:center; gap:8px;">
                         <span class="staff-rate-control" title="ប្រាក់កម្រៃជើងសារក្នុង ១ តោន">
                             <span>$</span>
@@ -2755,6 +2767,9 @@
         }
         if (!cfg.staffRates) cfg.staffRates = {};
         cfg.staffRates[name] = rate;
+        const phone = document.getElementById('new-staff-phone').value.trim();
+        if (phone) cfg.staffPhones = { ...cfg.staffPhones, [name]: phone };
+        document.getElementById('new-staff-phone').value = '';
         localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
         renderStaffUI();
         renderCRM();
@@ -2776,7 +2791,7 @@
 
     function syncSellerSignature() {
         const val = document.getElementById('salesperson-name').value.trim();
-        document.getElementById('sig-seller-name').innerText = val || '........................';
+        document.getElementById('sig-seller-name').innerText = val ? withStaffPhone(val) : '........................';
     }
 
     function refreshPhoneDisplays() {
@@ -3098,7 +3113,7 @@
     function buildTelegramMessage(data) {
         const companyPhones = getCompanyPhonesText();
         let msg = `🏗️ *SSV-SERVICE - វិក្កយបត្រថ្មី*\n━━━━━━━━━━━━━━━━━━━━\n`;
-        msg += `🧾 *លេខវិក្កយបត្រ៖* \`${data.id}\`\n📅 *កាលបរិច្ឆេទ៖* ${data.date}\n👤 *បុគ្គលិកអ្នកលក់៖* ${data.seller}\n☎️ *ទូរស័ព្ទក្រុមហ៊ុន៖* ${companyPhones}\n`;
+        msg += `🧾 *លេខវិក្កយបត្រ៖* \`${data.id}\`\n📅 *កាលបរិច្ឆេទ៖* ${data.date}\n👤 *បុគ្គលិកអ្នកលក់៖* ${withStaffPhone(data.seller)}\n☎️ *ទូរស័ព្ទក្រុមហ៊ុន៖* ${companyPhones}\n`;
         if (data.factory) msg += `🏭 *រោងចក្រ/ប្រភព៖* ${data.factory}\n`;
         msg += `━━━━━━━━━━━━━━━━━━━━\n🏢 *អតិថិជន៖* ${data.customer} *(ទិញលើកទី ${data.purchaseCount})*\n🏷️ *ប្រភេទ៖* ${data.customerType}\n`;
         if (data.phone) msg += `📞 *ទូរស័ព្ទអតិថិជន៖* ${data.phone}\n`;
@@ -3217,7 +3232,7 @@
 
                     <div class="cis-cust-box">
                         <div class="cis-cust-row"><span class="lbl">🏢 អតិថិជន / ដេប៉ូ៖</span><strong>${custName} (ទិញលើកទី ${purchaseCount})</strong></div>
-                        <div class="cis-cust-row"><span class="lbl">👤 បុគ្គលិកអ្នកលក់៖</span><strong>${sellerName}</strong></div>
+                        <div class="cis-cust-row"><span class="lbl">👤 បុគ្គលិកអ្នកលក់៖</span><strong>${withStaffPhone(sellerName)}</strong></div>
                         <div class="cis-cust-row"><span class="lbl">🏷️ ប្រភេទអតិថិជន៖</span><strong>${custType}</strong></div>
                         <div class="cis-cust-row"><span class="lbl">📞 លេខទូរស័ព្ទ៖</span><strong>${custPhone}</strong></div>
                         <div class="cis-cust-row"><span class="lbl">📍 ទីតាំងដឹកជញ្ជូន៖</span><strong>${fullAddr}</strong></div>

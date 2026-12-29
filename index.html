@@ -2565,6 +2565,7 @@
             body:not(.is-admin) #tab-settings,
             body:not(.is-admin) #orders-tbody [data-icon="trash"] { display: none !important; }
             .admin-card { grid-column: 1 / -1; }
+            body:not(.is-admin) #nav-crm { display: none !important; }
             .user-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
             .user-form input, .user-form select { padding: 9px 10px; border: 1px solid var(--border-gray); font: inherit; min-width: 0; }
             .user-actions { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -2655,7 +2656,7 @@
                     <span class="menu-left"><i class="nav-ico" data-icon="list"></i><span>បញ្ជី</span></span>
                     <span class="badge-count" id="nav-order-count">0</span>
                 </li>
-                <li onclick="showTab('tab-crm', this)">
+                <li id="nav-crm" onclick="showTab('tab-crm', this)">
                     <span class="menu-left"><i class="nav-ico" data-icon="chart"></i><span>របាយការណ៍</span></span>
                 </li>
                 <li onclick="showTab('tab-settings', this)">
@@ -4442,6 +4443,7 @@
             }
 
             function showTab(tabId, el) {
+                if (tabId === "tab-crm" && !isAdmin()) return showToast("⚠️ របាយការណ៍ មើលបានតែ Admin");
                 closeProductDropdown();
                 document.querySelectorAll(".main-content > div").forEach((d) => d.classList.add("hidden"));
                 document.getElementById(tabId).classList.remove("hidden");
@@ -6409,6 +6411,8 @@
                 const user = currentUser();
                 document.body.classList.toggle("locked", !user);
                 document.body.classList.toggle("is-admin", isAdmin());
+                if (!isAdmin() && !document.getElementById("tab-crm").classList.contains("hidden"))
+                    showTab("tab-invoice", document.querySelector(".sidebar li"));
                 if (!isAdmin() && !document.getElementById("tab-settings").classList.contains("hidden"))
                     showTab("tab-invoice", document.querySelector(".sidebar li"));
                 document.getElementById("loginBtn").style.display = user ? "none" : "";
